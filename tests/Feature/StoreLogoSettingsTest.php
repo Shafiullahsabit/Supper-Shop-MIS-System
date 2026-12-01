@@ -50,7 +50,7 @@ class StoreLogoSettingsTest extends TestCase
         $this->assertDatabaseHas('settings', ['key' => 'shop_logo_path', 'value' => $newPath]);
         Storage::disk('public')->assertExists($newPath);
         Storage::disk('public')->assertMissing($oldPath);
-        $this->assertSame(Storage::disk('public')->url($newPath), shop_logo_url());
+        $this->assertSame('/storage/'.$newPath, shop_logo_url());
     }
 
     public function test_shop_logo_upload_rejects_non_images_without_replacing_the_saved_logo(): void

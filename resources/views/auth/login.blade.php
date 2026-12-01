@@ -27,6 +27,7 @@
         .login-hero::after { width: 320px; height: 320px; inset-block-start: -210px; inset-inline-start: -150px; }
         .lh-brand { display:flex; align-items:center; gap:14px; position:relative; z-index:1; }
         .lh-brand .brand-mark { width:52px; height:52px; font-size:26px; border-radius:16px; box-shadow:0 12px 28px rgba(0,0,0,.24); }
+        .lh-brand .brand-mark.shop-logo-image { border-radius:50%; }
         .lh-brand .n { font-size:24px; font-weight:800; letter-spacing:-.03em; }
         .lh-main { position:relative; z-index:1; width:min(100%, 680px); margin-block:auto; }
         .lh-eyebrow { display:inline-flex; align-items:center; gap:9px; color:#c6d9ff; font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; margin-bottom:18px; }
@@ -58,6 +59,7 @@
         .login-topline { width:min(100%, 470px); display:flex; align-items:center; justify-content:flex-end; margin-bottom:18px; }
         .login-mobile-brand { display:none; align-items:center; gap:10px; font-size:17px; font-weight:800; color:var(--ink); }
         .login-mobile-brand .brand-mark { width:38px; height:38px; border-radius:12px; font-size:19px; }
+        .login-mobile-brand .brand-mark.shop-logo-image { border-radius:50%; }
         .login-language { display:flex; }
         .login-language .lang-switch { border-radius:11px; box-shadow:0 3px 10px rgba(16,48,122,.05); }
         .login-card { width:100%; max-width:470px; padding:clamp(28px, 3.2vw, 42px); border:1px solid #e6ebf4; border-radius:24px; background:rgba(255,255,255,.94); box-shadow:0 24px 70px rgba(24,49,89,.1), 0 2px 8px rgba(24,49,89,.04); }

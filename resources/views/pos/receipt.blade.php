@@ -9,7 +9,7 @@
         body { font-family: "Noto Sans Arabic", "SF Mono", "Consolas", "Menlo", monospace; background: #eef2f8; color: #16233d; padding: 16px; }
         .receipt { width: 300px; margin: 0 auto; background: #fff; padding: 20px 22px; box-shadow: 0 6px 24px rgba(0,0,0,.1); }
         .center { text-align: center; }
-        .receipt-logo { display: block; width: 72px; height: 72px; object-fit: contain; margin: 0 auto 8px; }
+        .receipt-logo { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 50%; margin: 0 auto 8px; }
         .shop { font-size: 19px; font-weight: 800; letter-spacing: .04em; }
         .muted { color: #64748b; font-size: 11px; }
         .divider { border: none; border-top: 1px dashed #cbd5e1; margin: 12px 0; }

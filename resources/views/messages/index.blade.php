@@ -5,7 +5,10 @@
 
 @section('content')
 @php
-    $presenceBranches = $threads->flatMap(fn ($thread) => $thread->participants->pluck('branch_id'))->filter()->unique();
+    $presenceBranches = $threads->flatMap(fn ($thread) => $thread->participants->pluck('branch_id'))
+        ->push(auth()->user()->branch_id)
+        ->filter()
+        ->unique();
 @endphp
 <div class="chat-layout" data-chat-inbox
      data-user-id="{{ auth()->id() }}"
@@ -14,9 +17,11 @@
      data-label-you="{{ __('You') }}"
      data-label-sent="{{ __('Sent') }}"
      data-label-seen="{{ __('Seen') }}"
-     data-label-live="{{ __('Live') }}"
-     data-label-connecting="{{ __('Connecting...') }}"
-     data-label-offline="{{ __('Reconnecting...') }}">
+     data-label-online="{{ __('Online') }}"
+     data-label-offline="{{ __('Offline') }}"
+     data-label-connection-live="{{ __('Live') }}"
+     data-label-connection-connecting="{{ __('Connecting...') }}"
+     data-label-connection-offline="{{ __('Reconnecting...') }}">
     <aside class="chat-sidebar">
         <div class="chat-sidebar-heading">
             <div class="chat-sidebar-title-row">

@@ -10,7 +10,10 @@
         ? $thread->subject
         : $otherParticipants->pluck('name')->join(', ');
     $counterpart = $otherParticipants->first();
-    $presenceBranches = $threads->flatMap(fn ($chatThread) => $chatThread->participants->pluck('branch_id'))->filter()->unique();
+    $presenceBranches = $threads->flatMap(fn ($chatThread) => $chatThread->participants->pluck('branch_id'))
+        ->push(auth()->user()->branch_id)
+        ->filter()
+        ->unique();
 @endphp
 
 <div class="chat-layout chat-layout-active"
@@ -26,9 +29,11 @@
      data-label-you="{{ __('You') }}"
      data-label-sent="{{ __('Sent') }}"
      data-label-seen="{{ __('Seen') }}"
-     data-label-live="{{ __('Live') }}"
-     data-label-connecting="{{ __('Connecting...') }}"
-     data-label-offline="{{ __('Reconnecting...') }}"
+     data-label-online="{{ __('Online') }}"
+     data-label-offline="{{ __('Offline') }}"
+     data-label-connection-live="{{ __('Live') }}"
+     data-label-connection-connecting="{{ __('Connecting...') }}"
+     data-label-connection-offline="{{ __('Reconnecting...') }}"
      data-label-send-error="{{ __('Unable to send the message.') }}">
     <aside class="chat-sidebar">
         <div class="chat-sidebar-heading">
@@ -92,8 +97,10 @@
                          data-created-at="{{ $message->created_at->toIso8601String() }}">
                     @unless($isOwnMessage)
                         <div class="chat-message-author">
-                            <strong class="chat-message-sender">{{ $message->sender_name }}</strong>
-                            <span class="chat-message-sender-role">{{ __($message->sender?->role_name ?? 'User') }}</span>
+                            <div class="chat-message-sender-info">
+                                <strong class="chat-message-sender">{{ $message->sender_name }}</strong>
+                                <span class="chat-message-sender-role">{{ __($message->sender?->role_name ?? 'User') }}</span>
+                            </div>
                         </div>
                     @endunless
                     <p class="chat-message-body">{{ $message->body }}</p>

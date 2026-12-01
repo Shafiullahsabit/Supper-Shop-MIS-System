@@ -7,7 +7,8 @@
     <meta name="theme-color" content="#1d4ed8">
     <title>{{ __('POS Terminal') }} · {{ setting('shop_name', 'SuperShop') }}</title>
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="apple-touch-icon" href="{{ asset('icon.svg') }}">
+    <link rel="icon" href="{{ shop_logo_url() ?: asset('icon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ shop_logo_url() ?: asset('icon.svg') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pos.css') }}">
@@ -31,7 +32,7 @@
 
     <!-- Top bar -->
     <div class="pos-top">
-        <div class="brand-mark">S</div>
+        @include('partials.shop-logo')
         <div class="title">{{ setting('shop_name','SuperShop') }} <small>{{ __('POS Terminal') }} · {{ auth()->user()->name }} · {{ $currentBranch?->branch_number }} {{ $currentBranch?->name }}</small></div>
         @if($session)
             <span class="sess badge badge-green" style="background:rgba(255,255,255,.16);color:#eafff4"><span class="dot"></span> {{ __('Register open') }}</span>

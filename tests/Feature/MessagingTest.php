@@ -69,11 +69,13 @@ class MessagingTest extends TestCase
 
         $thread = MessageThread::query()->latest('id')->firstOrFail();
         $message = Message::query()->where('message_thread_id', $thread->id)->firstOrFail();
-        $event = new MessageSent($message, [(int) $recipient->id], 'direct', $sender->name);
+        $event = new MessageSent($message, [(int) $recipient->id], 'direct', $sender->name, $sender->role_name, (int) $sender->branch_id, $sender->avatar_url);
         $this->assertSame(
             ['private-messages.thread.'.$thread->id, 'private-messages.user.'.$recipient->id],
             array_map(fn (PrivateChannel $channel): string => $channel->name, $event->broadcastOn()),
         );
+        $this->assertSame($sender->role_name, $event->broadcastWith()['sender_role']);
+        $this->assertSame((int) $sender->branch_id, $event->broadcastWith()['sender_branch_id']);
         $this->assertSame($recipient->name, $thread->subject);
         $this->assertSame(1, DB::table('jobs')->count());
         $this->assertSame(2, $thread->participants()->count());
@@ -96,11 +98,22 @@ class MessagingTest extends TestCase
             'socket_id' => '123.456',
             'channel_name' => 'private-messages.user.'.$recipient->id,
         ])->assertForbidden();
+        $this->actingAs($recipient)->postJson('/broadcasting/auth', [
+            'socket_id' => '123.456',
+            'channel_name' => 'presence-messages.online.'.$this->branch->id,
+        ])->assertOk();
+        $this->actingAs($outsider)->postJson('/broadcasting/auth', [
+            'socket_id' => '123.456',
+            'channel_name' => 'presence-messages.online.'.$this->branch->id,
+        ])->assertForbidden();
 
         $this->actingAs($recipient)
             ->get(route('messages.index'))
             ->assertOk()
             ->assertSeeText($sender->name)
+            ->assertSee('data-thread-role', false)
+            ->assertSee('data-presence-user-id="'.$sender->id.'"', false)
+            ->assertSeeText('Admin')
             ->assertSee('class="content message-content"', false)
             ->assertSee('data-chat-inbox', false)
             ->assertSee('data-chat-connection', false)
@@ -113,6 +126,10 @@ class MessagingTest extends TestCase
             ->assertSee('class="content message-content"', false)
             ->assertSee('data-chat-conversation', false)
             ->assertSeeText($sender->name)
+            ->assertSee('class="chat-conversation-role"', false)
+            ->assertSee('class="chat-message-sender-role"', false)
+            ->assertSee('data-presence-user-id="'.$sender->id.'"', false)
+            ->assertSeeText('Offline')
             ->assertSeeText('Please check aisle 3.')
             ->assertSeeText('Thanks.');
         $this->assertSame(0, $recipient->fresh()->unreadNotifications()->count());

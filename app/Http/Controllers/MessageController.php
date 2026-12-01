@@ -208,6 +208,7 @@ class MessageController extends Controller
             $thread->type === 'announcement' ? $thread->subject : $message->sender_name,
             $sender->role_name,
             (int) $sender->branch_id,
+            $sender->avatar_url,
         ));
 
         return redirect()->route('messages.show', $thread)->with('success', __('Message sent.'));
@@ -298,6 +299,7 @@ class MessageController extends Controller
             $thread->type === 'announcement' ? $thread->subject : $message->sender_name,
             $sender->role_name,
             (int) $sender->branch_id,
+            $sender->avatar_url,
         ));
 
         if ($request->expectsJson()) {

@@ -7,7 +7,7 @@
     <div class="titles"><h2>{{ __('Settings') }}</h2><p>{{ __('Configure your store, receipts and currency') }}</p></div>
 </div>
 
-<form method="POST" action="{{ route('settings.update') }}">
+<form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data">
     @csrf @method('PUT')
     <div class="grid grid-2" style="align-items:start">
         <div class="card card-pad">
@@ -17,6 +17,24 @@
             <div class="form-row">
                 <div class="field"><label>{{ __('Phone') }}</label><input class="input" name="shop_phone" value="{{ setting('shop_phone') }}"></div>
                 <div class="field"><label>{{ __('Email') }}</label><input class="input" type="email" name="shop_email" value="{{ setting('shop_email') }}"></div>
+            </div>
+        </div>
+        <div class="card card-pad mt-2">
+            <h3 style="margin-bottom:16px">{{ __('Shop branding') }}</h3>
+            <div class="shop-logo-settings">
+                <div class="shop-logo-preview">
+                    @if(shop_logo_url())
+                        <img src="{{ shop_logo_url() }}" alt="{{ __('Shop logo') }}">
+                    @else
+                        <span aria-hidden="true">S</span>
+                    @endif
+                </div>
+                <div class="field" style="margin:0;flex:1">
+                    <label for="shopLogo">{{ __('Shop logo') }}</label>
+                    <input class="input" type="file" id="shopLogo" name="shop_logo" accept="image/jpeg,image/png,image/webp">
+                    <div class="hint">{{ __('Upload a JPG, PNG, or WebP image up to 2 MB. It will be used across all branches.') }}</div>
+                    @error('shop_logo')<div class="field-error">{{ $message }}</div>@enderror
+                </div>
             </div>
         </div>
 

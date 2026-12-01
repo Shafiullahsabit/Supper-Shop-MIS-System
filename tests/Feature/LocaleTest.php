@@ -33,6 +33,11 @@ class LocaleTest extends TestCase
         $this->assertNotSame('current_password', Lang::get('validation.current_password', [], 'ps'));
         $this->assertNotSame('Chats', Lang::get('Chats', [], 'prs'));
         $this->assertNotSame('Chats', Lang::get('Chats', [], 'ps'));
+        $this->assertNotSame('Online', Lang::get('Online', [], 'prs'));
+        $this->assertNotSame('Offline', Lang::get('Offline', [], 'ps'));
+        $this->assertNotSame('Admin', Lang::get('Admin', [], 'prs'));
+        $this->assertNotSame('Manager', Lang::get('Manager', [], 'ps'));
+        $this->assertNotSame('Super Admin', Lang::get('Super Admin', [], 'ps'));
         $this->assertNotSame('Notifications', Lang::get('Notifications', [], 'prs'));
         $this->assertNotSame('Notifications', Lang::get('Notifications', [], 'ps'));
         $this->assertNotSame('New message from :name', Lang::get('New message from :name', ['name' => 'Amina'], 'prs'));

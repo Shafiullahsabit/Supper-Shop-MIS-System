@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') · {{ setting('shop_name', 'SuperShop') }}</title>
+    <link rel="icon" href="{{ shop_logo_url() ?: asset('icon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
@@ -39,7 +40,7 @@
 >
     <aside class="sidebar" id="sidebar">
         <div class="brand">
-            <div class="brand-mark">S</div>
+            @include('partials.shop-logo')
             <div>
                 <div class="brand-name">{{ setting('shop_name', 'SuperShop') }}</div>
                 <div class="brand-sub">POS &amp; Management</div>

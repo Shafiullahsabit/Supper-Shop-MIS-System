@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('Sign in') }} · {{ setting('shop_name', 'SuperShop') }}</title>
+    <link rel="icon" href="{{ shop_logo_url() ?: asset('icon.svg') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <style>
@@ -112,7 +113,7 @@
 <div class="login-wrap">
     <div class="login-hero">
         <div class="lh-brand">
-            <div class="brand-mark">S</div>
+            @include('partials.shop-logo')
             <div class="n">{{ setting('shop_name', 'SuperShop') }}</div>
         </div>
         <div class="lh-main">
@@ -138,7 +139,7 @@
 
     <div class="login-form-side">
         <div class="login-topline">
-            <div class="login-mobile-brand"><span class="brand-mark">S</span>{{ setting('shop_name', 'SuperShop') }}</div>
+            <div class="login-mobile-brand">@include('partials.shop-logo'){{ setting('shop_name', 'SuperShop') }}</div>
             <div class="login-language">
                 <div class="lang-switch">
                     <a href="{{ route('locale.switch','en') }}" class="{{ app()->getLocale() === 'en' ? 'on' : '' }}">English</a>

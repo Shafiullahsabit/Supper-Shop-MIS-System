@@ -102,6 +102,107 @@
     background: var(--connecting-color, #d97706);
 }
 
+/* Avatar styles */
+.chat-avatar {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--avatar-bg, #e5e7eb);
+    color: var(--avatar-color, #374151);
+    font-size: 0.85rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.chat-avatar.is-announcement {
+    background: var(--announcement-bg, #dbeafe);
+    color: var(--announcement-color, #1d4ed8);
+}
+
+.chat-avatar-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.user-avatar-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* Sidebar profile avatar */
+.sidebar-profile-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+/* Topbar user chip avatar */
+.user-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 999px;
+    background: var(--user-chip-bg, #f3f4f6);
+    transition: background 150ms ease;
+}
+
+.user-chip:hover {
+    background: var(--user-chip-hover-bg, #e5e7eb);
+}
+
+.user-chip > div {
+    display: flex;
+    flex-direction: column;
+}
+
+.user-chip .u-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--heading-color, #111827);
+    white-space: nowrap;
+}
+
+.user-chip .u-role {
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--role-color, #6b7280);
+    white-space: nowrap;
+}
+
+/* User chip avatar (inside .user-chip) */
+.user-chip .avatar,
+.user-chip [class*="avatar"] {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.chat-message-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.chat-message-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .chat-connection-status {
     font-size: 0.72rem;
     font-weight: 500;
@@ -136,8 +237,14 @@
 
 .chat-message-author {
     display: flex;
-    align-items: baseline;
-    gap: 6px;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.chat-message-sender-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
 }
 
 .chat-message-sender {

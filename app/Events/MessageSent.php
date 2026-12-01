@@ -20,6 +20,7 @@ class MessageSent implements ShouldBroadcast
         public string $threadTitle,
         public string $senderRole,
         public int $senderBranchId,
+        public ?string $senderAvatarUrl,
     ) {}
 
     public function broadcastOn(): array
@@ -45,6 +46,7 @@ class MessageSent implements ShouldBroadcast
             'thread_id' => $this->message->message_thread_id,
             'sender_id' => $this->message->sender_id,
             'sender_name' => $this->message->sender_name,
+            'sender_avatar_url' => $this->senderAvatarUrl,
             'body' => $this->message->body,
             'created_at' => $this->message->created_at->toIso8601String(),
             'thread_type' => $this->threadType,

@@ -14,15 +14,25 @@ const chatRoot = conversation || inbox;
 
 if (chatRoot && window.Echo) {
     const currentUserId = Number(chatRoot.dataset.userId);
+    const appRoot = document.querySelector('[data-presence-root]');
+    const roleLabels = JSON.parse(appRoot?.dataset.roleLabels || '{}');
     const subscribedThreads = new Set();
+    const subscribedPresenceBranches = new Set();
     const handledMessageIds = new Set();
+    const onlineUsers = new Set();
     const messageList = conversation?.querySelector('[data-message-list]');
+
+    const roleLabel = (role) => roleLabels[role] || role || roleLabels.User || 'User';
 
     const updateConnection = (state) => {
         const status = chatRoot.querySelector('[data-chat-connection]');
         if (!status) return;
-        status.textContent = chatRoot.dataset[`label${state}`] || state;
+        const labelState = state === 'Live' ? 'Live' : state === 'Connecting' ? 'Connecting' : 'Offline';
+        status.textContent = chatRoot.dataset[`labelConnection${labelState}`] || state;
         status.dataset.state = state.toLowerCase();
+        if (state !== 'Live') {
+            [...onlineUsers].forEach((userId) => updatePresence(userId, 'offline'));
+        }
     };
 
     const formatTime = (date) => new Intl.DateTimeFormat(undefined, {
@@ -105,6 +115,34 @@ if (chatRoot && window.Echo) {
         time.textContent = formatTime(new Date(message.created_at));
         topLine.append(title, time);
 
+        if (message.thread_type === 'direct') {
+            const threadMeta = document.createElement('span');
+            threadMeta.className = 'chat-thread-meta';
+            const role = document.createElement('span');
+            role.className = 'chat-thread-role';
+            role.dataset.threadRole = '';
+            role.textContent = roleLabel(message.sender_role);
+            const presence = document.createElement('span');
+            presence.className = 'chat-user-presence';
+            presence.dataset.presenceUserId = String(message.sender_id);
+            presence.dataset.labelOnline = chatRoot.dataset.labelOnline || 'Online';
+            presence.dataset.labelOffline = chatRoot.dataset.labelOffline || 'Offline';
+            presence.dataset.state = onlineUsers.has(Number(message.sender_id)) ? 'online' : 'offline';
+            presence.setAttribute('role', 'status');
+            const dot = document.createElement('span');
+            dot.className = 'chat-presence-dot';
+            const label = document.createElement('span');
+            label.dataset.presenceLabel = '';
+            label.textContent = presence.dataset.state === 'online'
+                ? presence.dataset.labelOnline
+                : presence.dataset.labelOffline;
+            presence.append(dot, label);
+            threadMeta.append(role, presence);
+            details.append(topLine, threadMeta);
+        } else {
+            details.append(topLine);
+        }
+
         const bottomLine = document.createElement('span');
         bottomLine.className = 'chat-thread-bottomline';
         const preview = document.createElement('span');
@@ -115,7 +153,7 @@ if (chatRoot && window.Echo) {
         unread.dataset.threadUnread = '';
         unread.hidden = true;
         bottomLine.append(preview, unread);
-        details.append(topLine, bottomLine);
+        details.append(bottomLine);
         row.append(avatar, details);
         list.querySelector('.chat-list-empty')?.remove();
         list.prepend(row);
@@ -177,10 +215,22 @@ if (chatRoot && window.Echo) {
         article.dataset.createdAt = message.created_at;
 
         if (!ownMessage) {
+            const author = document.createElement('div');
+            author.className = 'chat-message-author';
+            const senderInfo = document.createElement('div');
+            senderInfo.className = 'chat-message-sender-info';
             const sender = document.createElement('strong');
             sender.className = 'chat-message-sender';
             sender.textContent = message.sender_name;
-            article.append(sender);
+            senderInfo.append(sender);
+            if (message.sender_role) {
+                const senderRole = document.createElement('span');
+                senderRole.className = 'chat-message-sender-role';
+                senderRole.textContent = roleLabel(message.sender_role);
+                senderInfo.append(senderRole);
+            }
+            author.append(senderInfo);
+            article.append(author);
         }
 
         const body = document.createElement('p');
@@ -246,6 +296,7 @@ if (chatRoot && window.Echo) {
         }
 
         updateThreadRow(message);
+        if (message.sender_branch_id) subscribeToPresenceBranch(message.sender_branch_id);
         if (!conversation || Number(message.thread_id) !== Number(conversation.dataset.threadId)) return;
 
         appendMessage(message);
@@ -340,42 +391,38 @@ if (chatRoot && window.Echo) {
     pusherConnection.bind('unavailable', () => updateConnection('Offline'));
     pusherConnection.bind('disconnected', () => updateConnection('Offline'));
 
-    const presenceEls = new Map();
-    document.querySelectorAll('[data-presence-user-id]').forEach((el) => {
-        presenceEls.set(Number(el.dataset.presenceUserId), el);
-    });
-
     const updatePresence = (userId, state) => {
-        const el = presenceEls.get(Number(userId));
-        if (!el) return;
-        const label = el.querySelector('[data-presence-label]');
-        const dot = el.querySelector('.chat-presence-dot');
-        el.dataset.state = state;
-        if (label) {
-            label.textContent = state === 'online'
-                ? (el.dataset.labelOnline || 'Online')
-                : (el.dataset.labelOffline || 'Offline');
-        }
-        if (dot) {
-            dot.classList.toggle('is-online', state === 'online');
-        }
+        const numericId = Number(userId);
+        if (state === 'online') onlineUsers.add(numericId);
+        else onlineUsers.delete(numericId);
+
+        document.querySelectorAll(`[data-presence-user-id="${numericId}"]`).forEach((el) => {
+            const label = el.querySelector('[data-presence-label]');
+            el.dataset.state = state;
+            if (label) {
+                label.textContent = state === 'online'
+                    ? (el.dataset.labelOnline || 'Online')
+                    : (el.dataset.labelOffline || 'Offline');
+            }
+        });
     };
 
-    const branches = (chatRoot.dataset.presenceBranches || '')
-        .split(',')
-        .map((b) => b.trim())
-        .filter(Boolean)
-        .filter((b) => b !== '0');
+    const subscribeToPresenceBranch = (branchId) => {
+        const id = String(branchId).trim();
+        if (!id || id === '0' || subscribedPresenceBranches.has(id)) return;
+        subscribedPresenceBranches.add(id);
 
-    branches.forEach((branchId) => {
-        window.Echo.join(`messages.online.${branchId}`)
+        window.Echo.join(`messages.online.${id}`)
             .here((users) => {
                 users.forEach((user) => updatePresence(user.id, 'online'));
             })
             .joining((user) => updatePresence(user.id, 'online'))
             .leaving((user) => updatePresence(user.id, 'offline'))
-            .catch((error) => {
-                console.warn('Presence channel unavailable:', error);
-            });
-    });
+            .error((error) => console.warn('Presence channel unavailable:', error));
+    };
+
+    const appBranches = (appRoot?.dataset.presenceBranches || '').split(',');
+    const chatBranches = (chatRoot.dataset.presenceBranches || '').split(',');
+    [...new Set([...appBranches, ...chatBranches].map((branch) => branch.trim()).filter(Boolean))]
+        .forEach(subscribeToPresenceBranch);
 }

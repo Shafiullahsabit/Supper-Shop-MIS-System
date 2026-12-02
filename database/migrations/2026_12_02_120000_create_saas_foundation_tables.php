@@ -111,6 +111,7 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamp('paid_at')->nullable();
             $table->timestamps();
+            $table->unique(['tenant_id', 'id'], 'billing_payments_tenant_id_id_unique');
             $table->foreign(['tenant_id', 'subscription_id'], 'billing_payments_tenant_subscription_foreign')
                 ->references(['tenant_id', 'id'])
                 ->on('subscriptions')

@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Branch;
 use App\Models\BillingPayment;
+use App\Models\Branch;
 use App\Models\Plan;
+use App\Models\PlatformAdmin;
+use App\Models\Product;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantDomain;
@@ -14,6 +16,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -123,6 +126,72 @@ class SaasFoundationTest extends TestCase
         $this->assertTrue($user->fresh()->hasRole('Cashier'));
     }
 
+    public function test_legacy_backfill_is_idempotent_after_a_completed_run(): void
+    {
+        $migration = require database_path('migrations/2026_12_02_120200_backfill_legacy_tenant.php');
+        $tenantId = Tenant::where('slug', 'supershop')->value('id');
+        $branchId = Branch::default()->id;
+        $user = User::factory()->create(['branch_id' => $branchId]);
+        $migration->up();
+
+        $this->assertSame(1, DB::table('tenants')->where('slug', 'supershop')->count());
+        $this->assertSame(1, DB::table('plans')->where('code', 'legacy-grandfathered')->count());
+        $this->assertSame(1, DB::table('subscriptions')->where('tenant_id', $tenantId)->count());
+        $this->assertSame(1, DB::table('tenant_memberships')->where('user_id', $user->id)->count());
+        $this->assertSame($tenantId, DB::table('branches')->where('id', $branchId)->value('tenant_id'));
+    }
+
+    public function test_legacy_backfill_rolls_back_partial_work_and_can_be_retried(): void
+    {
+        $migration = require database_path('migrations/2026_12_02_120200_backfill_legacy_tenant.php');
+        $migration->down();
+
+        $branch = Branch::default();
+        $product = Product::create([
+            'name' => 'Backfill Retry Product',
+            'sku' => 'BACKFILL-RETRY',
+            'cost_price' => 1,
+            'sale_price' => 2,
+            'is_active' => true,
+        ]);
+        $user = User::factory()->create(['branch_id' => $branch->id]);
+
+        DB::statement(
+            "CREATE TRIGGER fail_legacy_product_backfill
+             BEFORE UPDATE OF tenant_id ON products
+             WHEN NEW.tenant_id IS NOT NULL
+             BEGIN SELECT RAISE(ABORT, 'forced backfill failure'); END"
+        );
+
+        try {
+            $migration->up();
+            $this->fail('The injected backfill failure should abort the transaction.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount('tenants', 0);
+            $this->assertDatabaseCount('plans', 0);
+            $this->assertDatabaseCount('subscriptions', 0);
+            $this->assertDatabaseCount('tenant_memberships', 0);
+            $this->assertDatabaseHas('branches', ['id' => $branch->id, 'tenant_id' => null]);
+            $this->assertDatabaseHas('products', ['id' => $product->id, 'tenant_id' => null]);
+        }
+
+        DB::statement('DROP TRIGGER fail_legacy_product_backfill');
+        $migration->up();
+
+        $this->assertDatabaseCount('tenants', 1);
+        $membership = DB::table('tenant_memberships')->where('user_id', $user->id)->first();
+        $this->assertNotNull($membership);
+        $this->assertNotNull($membership->legacy_imported_at);
+        $this->assertDatabaseHas('tenant_memberships', [
+            'user_id' => $user->id,
+            'home_branch_id' => $branch->id,
+        ]);
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'tenant_id' => Tenant::where('slug', 'supershop')->value('id'),
+        ]);
+    }
+
     public function test_legacy_backfill_rollback_refuses_to_remove_a_later_tenant(): void
     {
         $migration = require database_path('migrations/2026_12_02_120200_backfill_legacy_tenant.php');
@@ -145,6 +214,62 @@ class SaasFoundationTest extends TestCase
             'slug' => 'supershop',
             'is_legacy' => true,
         ]);
+    }
+
+    public function test_legacy_backfill_rollback_refuses_to_delete_an_altered_plan(): void
+    {
+        $migration = require database_path('migrations/2026_12_02_120200_backfill_legacy_tenant.php');
+        DB::table('plans')->where('code', 'legacy-grandfathered')->update(['currency' => 'EUR']);
+
+        try {
+            $migration->down();
+            $this->fail('Rollback must stop when the seeded plan has changed.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame(
+                'Cannot reverse the legacy backfill after plan data changed.',
+                $exception->getMessage()
+            );
+        }
+
+        $this->assertDatabaseCount('tenants', 1);
+        $this->assertDatabaseHas('plans', [
+            'code' => 'legacy-grandfathered',
+            'currency' => 'EUR',
+        ]);
+        $this->assertDatabaseCount('subscriptions', 1);
+    }
+
+    public function test_legacy_backfill_rollback_is_atomic_when_final_delete_fails(): void
+    {
+        $migration = require database_path('migrations/2026_12_02_120200_backfill_legacy_tenant.php');
+        $tenant = Tenant::where('slug', 'supershop')->firstOrFail();
+        $branch = Branch::default();
+
+        DB::statement(
+            "CREATE TRIGGER fail_legacy_tenant_rollback
+             BEFORE DELETE ON tenants
+             WHEN OLD.slug = 'supershop'
+             BEGIN SELECT RAISE(ABORT, 'forced rollback failure'); END"
+        );
+
+        try {
+            $migration->down();
+            $this->fail('The injected rollback failure should abort the transaction.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('tenants', ['id' => $tenant->id, 'slug' => 'supershop']);
+            $this->assertDatabaseHas('branches', [
+                'id' => $branch->id,
+                'tenant_id' => $tenant->id,
+            ]);
+            $this->assertDatabaseHas('plans', ['code' => 'legacy-grandfathered']);
+            $this->assertDatabaseHas('subscriptions', ['tenant_id' => $tenant->id]);
+            $this->assertSame(
+                DB::table('users')->count(),
+                DB::table('tenant_memberships')->where('tenant_id', $tenant->id)->count()
+            );
+        } finally {
+            DB::statement('DROP TRIGGER fail_legacy_tenant_rollback');
+        }
     }
 
     public function test_global_user_can_join_multiple_tenants_but_not_use_another_tenants_branch(): void
@@ -249,6 +374,46 @@ class SaasFoundationTest extends TestCase
 
         $this->assertDatabaseCount('tenant_domains', 3);
         $this->assertTrue($legacyPlan->subscriptions()->where('is_legacy', true)->exists());
+    }
+
+    public function test_business_roles_do_not_grant_platform_admin_and_bootstrap_is_one_time(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $businessSuperAdmin = User::factory()->create(['is_active' => true]);
+        $businessSuperAdmin->syncRoles('Super Admin');
+        $businessAdmin = User::factory()->create(['is_active' => true]);
+        $businessAdmin->syncRoles('Admin');
+
+        $this->assertFalse(Gate::forUser($businessSuperAdmin)->allows('platform-admin'));
+        $this->assertFalse(Gate::forUser($businessAdmin)->allows('platform-admin'));
+
+        $this->artisan('platform-admin:bootstrap', [
+            'email' => $businessSuperAdmin->email,
+        ])->assertExitCode(1);
+        $this->assertDatabaseCount('platform_admins', 0);
+
+        $this->artisan('platform-admin:bootstrap', [
+            'email' => $businessSuperAdmin->email,
+            '--confirm' => true,
+        ])->assertExitCode(0);
+
+        $this->assertTrue(Gate::forUser($businessSuperAdmin->fresh())->allows('platform-admin'));
+        $this->assertFalse(Gate::forUser($businessAdmin->fresh())->allows('platform-admin'));
+        $this->assertDatabaseHas('platform_audit_logs', [
+            'actor_id' => null,
+            'action' => 'platform_admin.bootstrap',
+            'subject_id' => (string) $businessSuperAdmin->id,
+        ]);
+        $this->assertSame(
+            1,
+            PlatformAdmin::query()->count()
+        );
+
+        $this->artisan('platform-admin:bootstrap', [
+            'email' => $businessAdmin->email,
+            '--confirm' => true,
+        ])->assertExitCode(1);
+        $this->assertSame(1, PlatformAdmin::query()->count());
     }
 
     private function createTenant(string $slug): Tenant

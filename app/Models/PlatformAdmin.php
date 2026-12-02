@@ -13,11 +13,7 @@ class PlatformAdmin extends Model
 
     protected $keyType = 'int';
 
-    protected $fillable = [
-        'user_id',
-        'granted_by',
-        'granted_at',
-    ];
+    protected $guarded = ['*'];
 
     protected function casts(): array
     {

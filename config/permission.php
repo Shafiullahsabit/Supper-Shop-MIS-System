@@ -110,7 +110,7 @@ return [
          * foreign key is other than `team_id`.
          */
 
-        'team_foreign_key' => 'team_id',
+        'team_foreign_key' => 'tenant_id',
     ],
 
     /*
@@ -148,6 +148,7 @@ return [
      * (view the latest version of this package's migration file)
      */
 
+    // Enable only after request tenant context is implemented in Phase 2.
     'teams' => false,
 
     /*

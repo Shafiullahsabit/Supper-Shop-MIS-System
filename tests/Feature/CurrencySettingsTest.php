@@ -11,7 +11,6 @@ use Tests\TestCase;
 class CurrencySettingsTest extends TestCase
 {
     use RefreshDatabase;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -58,4 +57,7 @@ class CurrencySettingsTest extends TestCase
             ->render();
     }
 }
+
+
+
 

@@ -58,3 +58,4 @@ class CurrencySettingsTest extends TestCase
             ->render();
     }
 }
+
